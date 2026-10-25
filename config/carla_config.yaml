@@ -1,0 +1,51 @@
+server:
+  host: 127.0.0.1  # When running from Docker on M5
+  # host: 192.168.1.X         # Uncomment if CARLA is on GTX 1070 server
+  port: 2000
+  timeout: 600.0
+
+collection:
+  frames: 10000
+  maps:
+    - Town01
+    - Town02
+    - Town04
+    - Town05
+  weather:
+    - ClearNoon
+    - ClearSunset
+    - CloudySunset
+    - WetNoon
+    - WetCloudySunset
+    - HardRainNoon
+    - SoftRainNoon
+    - ClearNight
+    - CloudyNight
+    - WetNight
+    - HardRainNight
+  npc_vehicles: 50
+  npc_pedestrians: 0           # Set > 0 to collect walkers; the class schema supports them
+  frames_per_episode: 500      # Frames per episode (then change map/weather)
+
+camera:
+  width: 1280
+  height: 720
+  fov: 90
+  fps: 10                      # Frame capture frequency (every N ticks)
+
+annotation:
+  min_bbox_area: 400           # Minimum bbox area in pixels (noise filter)
+  min_visibility: 0.2          # Minimum object visibility (0-1)
+  # Must match carla_utils/annotation_extractor.py
+  classes:
+    pedestrian: 0
+    vehicle: 1
+    obstacle: 2
+    traffic_light: 3
+    stop_sign: 4
+
+output:
+  dataset_path: ./dataset
+  train_val_split: 0.8         # 80% train, 20% val
+  image_format: jpg
+  image_quality: 95

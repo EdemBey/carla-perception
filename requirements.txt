@@ -1,0 +1,16 @@
+# Runtime dependencies are split on purpose: collection and verification need CARLA and
+# OpenCV, training needs torch + ultralytics, and the test suite needs only numpy.
+
+numpy>=1.24
+pyyaml>=6.0
+tqdm>=4.65
+opencv-python>=4.8          # verify_dataset.py, camera_view.py
+matplotlib>=3.7             # analytics dashboard
+seaborn>=0.13
+
+# --- training (optional) ---
+# torch>=2.0
+# ultralytics>=8.3
+
+# --- simulator client (not pip-installable; ship it with the CARLA release) ---
+# carla==0.9.15
