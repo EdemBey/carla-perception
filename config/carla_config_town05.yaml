@@ -1,0 +1,44 @@
+server:
+  host: 127.0.0.1
+  port: 2000
+  timeout: 600.0
+
+collection:
+  frames: 10000
+  maps:
+    - Town05
+  weather:
+    - ClearNoon
+    - ClearSunset
+    - CloudySunset
+    - WetNoon
+    - WetCloudySunset
+    - HardRainNoon
+    - SoftRainNoon
+    - ClearNight
+    - CloudyNight
+    - WetNight
+    - HardRainNight
+  npc_vehicles: 50
+  npc_pedestrians: 0
+  frames_per_episode: 500
+
+camera:
+  width: 1280
+  height: 720
+  fov: 90
+  fps: 10
+
+annotation:
+  min_bbox_area: 400
+  min_visibility: 0.2
+  classes:
+    pedestrian: 0
+    vehicle: 1
+    obstacle: 2
+
+output:
+  dataset_path: ./dataset
+  train_val_split: 0.8
+  image_format: jpg
+  image_quality: 95

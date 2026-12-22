@@ -1,0 +1,59 @@
+server:
+  host: 127.0.0.1
+  port: 2000
+  timeout: 120.0
+
+collection:
+  frames: 5000
+  seed: 43
+  maps:
+    # Town04 is the out-of-distribution / high-speed holdout. It is not used
+    # for training. It answers two questions: does the detector work on a new
+    # map, and does it work at highway speed.
+    - Town04
+  weather:
+    - ClearNoon
+    - ClearSunset
+    - HardRain
+    - DenseFog
+  npc_vehicles: 30
+  # The training distribution has pedestrians, so the holdout must too, or the
+  # per-class comparison on an unseen map is not like for like. Town04 is a
+  # highway map, so the yield will be lower; the collection reports how many
+  # actually spawned.
+  npc_pedestrians: 40
+  pedestrians_ahead: 15
+  pedestrian_ahead_distance: 20.0
+  pedestrian_near_radius: 30.0
+  npc_cyclists: 0
+  npc_motorcycles: 5
+  frames_per_episode: 500
+  # Match the training pipeline: keeping every empty frame would change the
+  # precision denominator and break comparability with the same-map result.
+  empty_frame_keep_ratio: 0.25
+  stopped_frame_keep_ratio: 0.2
+  max_standstill_s: 45.0
+  max_stopped_ratio: 0.3
+  min_frames_for_ratio: 100
+
+camera:
+  width: 1280
+  height: 720
+  fov: 90
+  fps: 10
+
+annotation:
+  min_bbox_area: 400
+  min_visibility: 0.2
+  classes:
+    pedestrian: 0
+    cyclist: 1
+    car: 2
+    truck: 3
+    motorcycle: 4
+
+output:
+  dataset_path: ./dataset_ood_town04
+  train_val_split: 0.8
+  image_format: jpg
+  image_quality: 95

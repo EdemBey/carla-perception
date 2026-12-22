@@ -1,0 +1,50 @@
+server:
+  host: 127.0.0.1
+  port: 2000
+  timeout: 120.0
+
+collection:
+  frames: 300
+  seed: 44
+  maps:
+    - Town02
+  weather:
+    - ClearNoon
+    - ClearSunset
+    - HardRain
+    - DenseFog
+  npc_vehicles: 70
+  npc_pedestrians: 50
+  pedestrians_ahead: 20
+  pedestrian_ahead_distance: 20.0
+  pedestrian_near_radius: 30.0
+  npc_cyclists: 10
+  npc_motorcycles: 15
+  frames_per_episode: 500
+  empty_frame_keep_ratio: 0.25
+  stopped_frame_keep_ratio: 0.2
+  max_standstill_s: 45.0
+  max_stopped_ratio: 0.3
+  min_frames_for_ratio: 100
+
+camera:
+  width: 1280
+  height: 720
+  fov: 90
+  fps: 10
+
+annotation:
+  min_bbox_area: 400
+  min_visibility: 0.2
+  classes:
+    pedestrian: 0
+    cyclist: 1
+    car: 2
+    truck: 3
+    motorcycle: 4
+
+output:
+  dataset_path: ./dataset_town02_test
+  train_val_split: 0.8
+  image_format: jpg
+  image_quality: 95

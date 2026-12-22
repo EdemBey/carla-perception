@@ -1,0 +1,54 @@
+# A/B throughput benchmark, arm B: the old every-tick rendering.
+# Identical to arm A except sensor_tick, which makes the camera render on every
+# world tick. Requires --allow-tick-mismatch on collect_dataset.py, because the
+# normal config validation rejects this pairing on purpose.
+server:
+  host: 127.0.0.1
+  port: 2000
+  timeout: 120.0
+
+collection:
+  frames: 100000
+  seed: 42
+  maps:
+    - Town03
+  weather:
+    - ClearNoon
+  npc_vehicles: 65
+  npc_pedestrians: 55
+  pedestrians_ahead: 25
+  pedestrian_ahead_distance: 20.0
+  pedestrian_near_radius: 30.0
+  npc_cyclists: 12
+  npc_motorcycles: 18
+  pedestrians_by_map:
+    Town03: {ahead: 15, background: 40}
+  frames_per_episode: 500
+  empty_frame_keep_ratio: 0.25
+  stopped_frame_keep_ratio: 0.2
+  max_standstill_s: 45.0
+  max_stopped_ratio: 0.25
+  min_frames_for_ratio: 80
+
+camera:
+  width: 1280
+  height: 720
+  fov: 90
+  fps: 10
+  sensor_tick: 0.05
+
+annotation:
+  min_bbox_area: 400
+  min_visibility: 0.2
+  classes:
+    pedestrian: 0
+    cyclist: 1
+    car: 2
+    truck: 3
+    motorcycle: 4
+
+output:
+  dataset_path: ./dataset
+  train_val_split: 0.8
+  image_format: jpg
+  image_quality: 95

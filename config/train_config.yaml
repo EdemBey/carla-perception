@@ -1,13 +1,16 @@
 model:
-  name: yolo26m.pt             # yolo26n / yolo26s / yolo26m / yolo26l / yolo26x
+  name: yolo26s.pt             # yolo26n / yolo26s / yolo26m / yolo26l / yolo26x
   pretrained: true
 
 training:
   epochs: 100
   batch: 16
   imgsz: 640
-  device: mps                  # mps = Apple Silicon GPU, cpu = fallback
-  workers: 4
+  # CARLA renders on the fastest card, training takes the fastest FREE one
+  # (carla_utils/gpu.py): GPU 0 while no collection is running, GPU 1 while
+  # CARLA holds 0. Never leave this as a bare "cuda".
+  device: auto
+  workers: 12
   patience: 20                 # Early stopping
   save_period: 10              # Save checkpoint every N epochs
 
