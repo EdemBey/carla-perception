@@ -1,5 +1,6 @@
 # Runtime dependencies are split on purpose: collection and verification need CARLA and
-# OpenCV, training needs torch + ultralytics, and the test suite needs only numpy.
+# OpenCV, training needs torch + ultralytics. The test suite needs the CARLA client, OpenCV and
+# torch: see the install step in .github/workflows/ci.yml.
 
 numpy>=1.24
 pyyaml>=6.0

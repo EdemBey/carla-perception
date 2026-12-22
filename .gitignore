@@ -8,3 +8,16 @@ runs/
 models/*.pt
 *.sif
 apptainer_*/
+
+# Data, runs and weights stay outside git. No trailing slash: these may be symlinks.
+/data
+/datasets
+/dataset*
+/runs
+/models
+/logs
+/libs
+/apptainer
+*.onnx
+*.engine
+*.log

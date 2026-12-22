@@ -1,0 +1,96 @@
+# Test collection for the common yardstick (jobs/audit_v8_test.sh): the main
+# config with short episodes so 6,000 frames cover every weather preset.
+# Collect with a fresh --episode-offset; never train on it.
+server:
+  host: 127.0.0.1
+  port: 2000
+  timeout: 120.0
+
+collection:
+  frames: 50000
+  # Reproducibility: the chunk seed is seed + episode_offset, so every chunk is
+  # different but reproducible.
+  seed: 42
+  maps:
+    # Town04 is reserved as the out-of-distribution / high-speed holdout.
+    # It is not part of the training maps.
+    - Town01
+    - Town02
+    - Town03
+    - Town05
+    - Town10HD
+  weather:
+    - ClearNoon
+    - ClearSunset
+    - WetSunset
+    - HardRain
+    - DenseFog
+    - ClearNight
+    - CloudyNight
+  npc_vehicles: 65
+  npc_pedestrians: 55
+  # Standing pedestrians on the roadside ahead. They never enter the lane;
+  # moving pedestrians come from npc_pedestrians.
+  pedestrians_ahead: 25
+  pedestrian_ahead_distance: 20.0
+  pedestrian_near_radius: 30.0
+  npc_cyclists: 12
+  npc_motorcycles: 18
+  # Per-map pedestrian counts: the share of pedestrians in view varies a lot
+  # between maps, so a single global count cannot hit the 35% target.
+  pedestrians_by_map:
+    Town01: {ahead: 25, background: 60}
+    Town02: {ahead: 30, background: 70}
+    Town03: {ahead: 15, background: 40}
+    Town05: {ahead: 10, background: 30}
+    Town10HD: {ahead: 20, background: 50}
+  frames_per_episode: 200
+  # Keep only a fraction of frames with no annotations. They are useful as
+  # negatives, but 46% empty (dataset_v5) skews the metrics.
+  empty_frame_keep_ratio: 0.25
+  # Keep only a fraction of stopped frames that contain no pedestrian. A queue
+  # of cars is not the behaviour the detector should learn; stopped frames with
+  # pedestrians are kept because they are safety-critical.
+  stopped_frame_keep_ratio: 0.2
+  # End an episode early if the ego has been stopped for this many seconds.
+  # In dataset_v4 the ego was stopped in 83% of frames and 103 of 144 episodes
+  # were stuck for more than 80% of their length. 10 s was too short for a red
+  # light; 45 s still cuts long queues. Set 0 to disable.
+  max_standstill_s: 45.0
+  # Also end an episode when this fraction of its saved frames is stopped,
+  # after at least min_frames_for_ratio frames. This targets the dataset-level
+  # stopped share directly, not one long stop.
+  max_stopped_ratio: 0.25
+  min_frames_for_ratio: 80
+
+camera:
+  width: 1280
+  height: 720
+  fov: 90
+  fps: 10
+  # Sensors deliver one frame every 0.5 s, matching the saved-frame interval.
+  # Rendering them at 20 Hz wasted nine of ten frames.
+  sensor_tick: 0.5
+  # The CARLA default is a 1/60 s shutter; at 13.9 m/s the ego moves 23 cm
+  # while it is open, which smears moving objects. 1/200 s freezes them.
+  # The camera auto-exposure compensates for the shorter shutter by itself, so
+  # exposure_compensation stays unset: adding +1.7 EV overexposed the frame by
+  # about two stops. Collections made before 2026-11-13 used the 1/60 default
+  # and are frozen.
+  shutter_speed: 200
+
+annotation:
+  min_bbox_area: 400
+  min_visibility: 0.2
+  classes:
+    pedestrian: 0
+    cyclist: 1
+    car: 2
+    truck: 3
+    motorcycle: 4
+
+output:
+  dataset_path: ./dataset
+  train_val_split: 0.8
+  image_format: jpg
+  image_quality: 95

@@ -20,7 +20,10 @@ import numpy as np
 # The module imports carla for type annotations only (from __future__ import annotations),
 # so an empty stub is enough to import it outside a CARLA installation. The module is
 # loaded by path so that carla_utils/__init__.py (which needs a live simulator) is skipped.
-sys.modules.setdefault("carla", types.ModuleType("carla"))
+try:
+    import carla  # noqa: F401  # the real client, when installed, must win over the stub
+except ImportError:
+    sys.modules["carla"] = types.ModuleType("carla")
 
 _MODULE_PATH = Path(__file__).resolve().parent.parent / "carla_utils" / "annotation_extractor.py"
 _spec = importlib.util.spec_from_file_location("annotation_extractor_under_test", _MODULE_PATH)

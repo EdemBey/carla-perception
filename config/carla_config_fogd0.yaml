@@ -1,0 +1,60 @@
+server:
+  host: 127.0.0.1
+  port: 2000
+  timeout: 120.0
+collection:
+  frames: 300
+  seed: 42
+  maps:
+  - Town01
+  weather:
+  - FogD0
+  npc_vehicles: 65
+  npc_pedestrians: 55
+  pedestrians_ahead: 25
+  pedestrian_ahead_distance: 20.0
+  pedestrian_near_radius: 30.0
+  npc_cyclists: 12
+  npc_motorcycles: 18
+  pedestrians_by_map:
+    Town01:
+      ahead: 25
+      background: 60
+    Town02:
+      ahead: 30
+      background: 70
+    Town03:
+      ahead: 15
+      background: 40
+    Town05:
+      ahead: 10
+      background: 30
+    Town10HD:
+      ahead: 20
+      background: 50
+  frames_per_episode: 500
+  empty_frame_keep_ratio: 0.25
+  stopped_frame_keep_ratio: 0.2
+  max_standstill_s: 45.0
+  max_stopped_ratio: 0.25
+  min_frames_for_ratio: 80
+camera:
+  width: 1280
+  height: 720
+  fov: 90
+  fps: 10
+  sensor_tick: 0.5
+annotation:
+  min_bbox_area: 400
+  min_visibility: 0.2
+  classes:
+    pedestrian: 0
+    cyclist: 1
+    car: 2
+    truck: 3
+    motorcycle: 4
+output:
+  dataset_path: ./dataset
+  train_val_split: 0.8
+  image_format: jpg
+  image_quality: 95
