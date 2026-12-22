@@ -1,13 +1,83 @@
 # carla-perception
 
-**A data-collection and annotation pipeline for a CARLA-based perception study** — world and
-weather management, sensor capture, instance-segmentation masks to YOLO labels, and an audit of
-what actually ended up in the dataset.
+**A CARLA 0.9.15 pipeline that turns one camera image into a braking decision** — synthetic data
+collection and labelling, YOLO26 detection, monocular distance, a braking policy, and closed-loop
+tests that put it all in front of a pedestrian.
+
+```
+CARLA world -> RGB camera -> YOLO detector -> monocular distance -> braking policy -> vehicle control
+```
 
 [![tests](https://github.com/EdemBey/carla-perception/actions/workflows/ci.yml/badge.svg)](https://github.com/EdemBey/carla-perception/actions/workflows/ci.yml)
 
-> **Status: in progress.** This repository is the data pipeline, not a benchmark. No model
-> performance numbers are claimed here — the benchmark run has not happened yet.
+![Stopping distance: reaction plus braking, dry vs wet road](docs/braking_explainer.gif)
+
+*The question the closed-loop results answer: is the pedestrian seen far enough ahead to stop?
+(Illustration of the textbook stopping-distance formula, not a measurement.)*
+
+| Clear | Dense fog |
+| :---: | :---: |
+| ![Simulated street, clear weather](docs/sim_clear.jpg) | ![Same kind of street in dense fog](docs/sim_fog.jpg) |
+
+---
+
+## Results
+
+All numbers come from the project report. Detector: YOLO26s. `pool_v7` is trained on the old,
+defective CARLA labels (parked vehicles and many people unlabelled), `pool_v8` on the fixed labels, `bdd_mix` adds real BDD100K frames.
+
+**1. Fixing the labels lifted rendered-image accuracy.** Common test set, 6,000 rendered frames
+that neither model saw, 640 px. Most of the gain is in vehicles; pedestrians and fog gain little:
+
+| | Images | mAP50 `pool_v7` | mAP50 `pool_v8` |
+| --- | ---: | ---: | ---: |
+| All weathers | 6,000 | 0.498 | **0.724** |
+| HardRain | 796 | 0.485 | 0.741 |
+| DenseFog | 1,163 | 0.387 | 0.445 |
+
+**2. Closed loop: the car stops.** Pedestrian standing in the lane, 3–10 m/s, ClearNoon / HardRain
+/ DenseFog (in fog the 8 and 10 m/s cells are capped to 5.7 m/s), `pool_v7` at 640 px, 20–24 valid runs per cell: the median stopping gap is
+**4.3–5.0 m in every cell**, the closest single stop 3.51 m, and **no run touched the pedestrian**.
+
+**3. Simulation is not reality.** Zero-shot on real fog, night, rain and snow (ACDC, AP50,
+1280 px):
+
+| Model | Fog | Night | Rain | Snow |
+| --- | ---: | ---: | ---: | ---: |
+| COCO YOLO26s, no fine-tuning | 0.708 | **0.388** | 0.466 | 0.645 |
+| `pool_v8`, CARLA only | 0.223 | 0.038 | 0.096 | 0.209 |
+| `bdd_mix`, 61% real BDD | **0.757** | 0.373 | **0.488** | **0.670** |
+
+A detector trained only on rendered frames loses most of its accuracy on real images.
+
+**4. …and adding real data has a price in the simulator.** Same recipe, three shares of real
+frames, 1280 px:
+
+| Real share | Rendered mAP50 | Median first-detection distance, HardRain 50 km/h | Contacts | BDD AP50 | ACDC fog AP50 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 0% | **0.724** | **22.8 m** | **0/20** | 0.104 | 0.223 |
+| 30% | 0.706 | 18.4 m | 1/20 | 0.540 | **0.764** |
+| 61% | 0.689 | 14.6 m | 3/20 | **0.587** | 0.757 |
+
+**5. The occlusion test: the camera saw it, the planner threw it away.** A pedestrian steps out
+from behind a parked van at 30 km/h (Town03, `pool_v8`, 1280 px). *Trigger* is how far away the
+car is when the pedestrian starts walking:
+
+| Trigger | Van: detected at | Van: contacts | No van: detected at | No van: contacts |
+| ---: | ---: | ---: | ---: | ---: |
+| 15.6 m | 9.4 m | 10/11 | 30.5 m | 3/3 |
+| 17.2 m | 10.1 m | 10/11 | 30.5 m | 3/3 |
+| 18.9 m | 11.1 m | 10/11 | 30.5 m | 3/3 |
+| 20.6 m | 12.4 m | 4/11 | 30.5 m | 0/3 |
+| 22.2 m | 13.2 m | 0/11 | 30.5 m | 0/3 |
+
+Each van cell includes one run that ends in a collision with the van itself, not the pedestrian.
+
+Without the van the pedestrian is detected **17–21 m earlier — and is still hit at the short
+triggers**. The brake logs show why: braking starts a median of 4–8 m from the pedestrian in both arms, because
+the braking rule ignores anything more than 1.4 m from the lane axis until it walks in. The van
+removes warning the planner would have discarded anyway. Only at the 20.6 m trigger may the van
+matter, and three control runs cannot resolve that (Fisher exact p = 0.51).
 
 ---
 
@@ -20,7 +90,7 @@ many frames contain nothing at all, and how the labels were produced.
 That is the layer this repository covers. It is deliberately boring work, and it is where most
 synthetic-data projects quietly go wrong.
 
-## Pipeline
+## Data pipeline
 
 ```
 CARLA server ──► WorldManager        maps, weather presets, NPC traffic, ego vehicle
@@ -40,9 +110,9 @@ CARLA server ──► WorldManager        maps, weather presets, NPC traffic, e
                           verify_dataset.py  draw labels back onto frames
 ```
 
-## What the audit found
+## What the first dataset audit found
 
-A 4,000-frame collection across Town01/02/04/05 and 11 weather presets produced:
+The first 4,000-frame collection across Town01/02/04/05 and 11 weather presets produced:
 
 | | |
 | --- | ---: |
@@ -64,8 +134,9 @@ Two things follow from this, and they are the reason the dashboard exists:
 2. **One class dominated.** With 74% of objects being vehicles, a model can score well while being
    useless on everything else.
 
-Pedestrians are absent because that run had `npc_pedestrians: 0`. The annotation schema supports
-them (class 0); the collection config has to ask for them.
+Pedestrians are absent because that run had `npc_pedestrians: 0`. Later collections added them;
+the label fix behind `pool_v8` came out of a later audit that cross-checked the labels with a COCO
+detector.
 
 ## Repository layout
 
@@ -76,9 +147,21 @@ carla_utils/
   annotation_extractor.py instance-segmentation masks → class ids → pixel bboxes
   dataset_writer.py       YOLO txt export, train/val split, image encoding
   analytics.py            dataset dashboard (class balance, split, empty frames)
+  telemetry.py            per-frame ego and object kinematics next to the images
+perception/
+  detector.py             YOLO backends (.pt, .onnx, .engine)
+  distance.py             monocular distance from box height (pinhole model)
+  calibration.py          camera intrinsics from checkerboard images
+control/
+  braking.py              braking policy: corridor gate, speed envelope, hold
+  log.py                  decision log
 scripts/
   collect_dataset.py      main collection loop
   train.py                YOLO26 training on the collected set
+  closed_loop.py          ego vs pedestrian: standing, crossing, step-out, occluded, ...
+  route_drive.py          route driving with traffic lights and crossing walkers
+  evaluate_*.py           KITTI, BDD100K, nuScenes, JAAD, ACDC, FACET and other evaluations
+  check_leakage.py        train/test leakage check
   verify_dataset.py       draw labels onto frames for visual inspection
   generate_yolo_labels.py regenerate labels from a saved instance-mask set
   run_simulation.py       run the simulation without collecting
@@ -87,20 +170,20 @@ scripts/
 config/
   carla_config.yaml       server, collection, camera, annotation, output
   train_config.yaml       model, hyperparameters, augmentation
-tests/                    annotation maths (runs without CARLA)
-docs/                     dataset dashboard
+tests/                    unit tests, no running simulator needed
+docs/                     README figures
 ```
 
 The collected dataset is **not** in this repository — regenerate it with `collect_dataset.py`.
 
 ## Quickstart
 
-Tested against **CARLA 0.9.15/0.9.16**, Python 3.11+.
+Tested against **CARLA 0.9.15**, Python 3.10 (the last version the client wheel supports).
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-# the `carla` client ships with the simulator release, not with pip
+pip install carla==0.9.15   # Linux/Windows wheel; on other systems use the one in the CARLA release
 ```
 
 Start a server, then:
@@ -152,25 +235,27 @@ projected-area check rejects actors that are almost fully occluded.
 ## Tests
 
 ```bash
-python -m unittest discover -s tests -t . -v
+pip install carla==0.9.15 pytest opencv-python-headless torch
+python -m pytest -q tests/
 ```
 
-The suite covers the annotation maths — id decoding from the two colour bytes, class mapping,
-YOLO normalisation, ego-vehicle exclusion, area filtering — with a stubbed `carla` module, so it
-runs on a plain CI runner. CI also byte-compiles every script, which catches syntax errors in the
-files that need a live simulator.
+317 tests: annotation maths, the braking policy, closed-loop bookkeeping, distance estimation,
+dataset views, leakage checks. They use the CARLA client library's geometry types but never a
+running simulator. CI also byte-compiles every script, which catches syntax errors in the files
+that need a live simulator.
 
-What is *not* covered by tests: anything that touches a running simulator.
+## Limitations
 
-## Limitations and next steps
-
-- The current collection has no pedestrians; the config needs `npc_pedestrians > 0` and a re-run.
-- Labels are derived from visible pixels, so a fully occluded actor produces no label rather than
-  an occluded one — the detector will learn to ignore what it cannot see.
-- One camera, fixed 90° FOV, fixed 1280×720. No multi-view or distance-stratified sampling yet.
-- The empty-frame rate needs a collection-side fix (skip frames with no labels, or deliberately
-  keep a fixed small fraction as negatives) instead of being filtered after the fact.
-- Weather-preset breakdown of recall is the next thing to measure, once the benchmark run exists.
+- **Sim-to-real gap.** CARLA-only detectors score 0.04–0.26 AP50 on real ACDC images; real data
+  closes the gap but costs range in the simulator (table 4).
+- **The planner's 1.4 m corridor**, not missed detections, decides most occlusion cells; a
+  pedestrian standing at the kerb is ignored until it steps in. At the boundary the camera's range
+  bias also mattered: with the true range in its place, contact became the usual outcome.
+- **Small samples.** Occlusion cells have 11 van runs and 3 control runs, with correlated seeds; repeats move by a run or
+  two.
+- **No hardware.** No on-device latency and no real brake calibration; the closed loop exists only
+  in the simulator.
+- **No car-following.** The route test covers traffic lights and lane keeping, not traffic.
 
 ## My part
 
